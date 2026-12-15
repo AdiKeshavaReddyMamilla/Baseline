@@ -134,9 +134,12 @@ export function daysFromSync(raw, profile, now = Date.now()) {
   for (let d = today; d >= addDays(today, -6); d = addDays(d, -1)) {
     const covered = d === today || earliest <= d + 20 * 60_000;
     if (!covered) break;
-    const energy = raw.energyDaily.filter((x) => startOfDay(x.t) === d).reduce((s, x) => s + x.v, 0);
-    const steps = raw.stepsDaily.filter((x) => startOfDay(x.t) === d).reduce((s, x) => s + x.v, 0);
-    days.push(buildDay(d, { ...raw, energy: raw.energyDaily.length ? energy : null, steps: raw.stepsDaily.length ? steps : null }, profile));
+    // A day with no entry stays blank rather than showing zero.
+    const total = (list) => {
+      const own = list.filter((x) => startOfDay(x.t) === d);
+      return own.length ? own.reduce((s, x) => s + x.v, 0) : null;
+    };
+    days.push(buildDay(d, { ...raw, energy: total(raw.energyDaily), steps: total(raw.stepsDaily) }, profile));
   }
   return days;
 }
