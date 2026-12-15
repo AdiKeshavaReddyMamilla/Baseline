@@ -578,12 +578,18 @@ function checkReturnFromSync() {
   }
 }
 
+// The input must live in the page while the picker is open. On iPhone a detached input
+// can be garbage collected, and then the chosen file is silently lost.
 function pickFile(accept) {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = accept;
-    input.onchange = () => resolve(input.files[0] || null);
+    input.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(input);
+    const done = (file) => { input.remove(); resolve(file); };
+    input.addEventListener('change', () => done(input.files[0] || null));
+    input.addEventListener('cancel', () => done(null));
     input.click();
   });
 }
@@ -606,13 +612,23 @@ async function importHistory() {
     };
   });
   s.querySelector('[data-sheet=choose]').onclick = async () => {
-    const file = await pickFile('.zip,.xml,application/zip,text/xml');
-    if (!file) return;
     const status = s.querySelector('.status'), bar = s.querySelector('.progress'), fill = bar.querySelector('i');
+    status.textContent = 'Waiting for the file…';
+    // No type filter: iOS sometimes greys out .zip files when a filter is set.
+    const file = await pickFile('');
+    if (!file) { status.textContent = 'No file was chosen.'; return; }
     s.querySelector('[data-sheet=choose]').disabled = true;
     bar.hidden = false;
-    status.textContent = 'Reading… keep Baseline open.';
+    status.textContent = `Opening ${file.name} (${Math.round(file.size / 1e6)} MB)…`;
     const worker = new Worker(new URL('./import-worker.js', import.meta.url), { type: 'module' });
+    const fail = (message) => {
+      worker.terminate();
+      status.style.color = 'var(--red)';
+      status.textContent = message;
+      s.querySelector('[data-sheet=choose]').disabled = false;
+    };
+    worker.onerror = (e) => fail(`Could not read the file: ${e.message || 'the reader failed to start'}`);
+    worker.onmessageerror = () => fail('Could not read the file.');
     worker.onmessage = async ({ data }) => {
       if (data.type === 'progress') {
         fill.style.width = `${(data.done / data.total) * 90}%`;
