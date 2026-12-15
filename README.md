@@ -1,15 +1,30 @@
 # Baseline
 
-A personal recovery, strain and sleep app for iPhone and iPad, in the style of WHOOP, built on Apple Watch data from Apple Health.
+A personal recovery, strain and sleep app in the style of WHOOP, built on Apple Watch data from Apple Health. Free, no account, and your data stays on your iPhone.
+
+**Open it:** https://adikeshavareddymamilla.github.io/Baseline/ in Safari on your iPhone, then Share › **Add to Home Screen**.
 
 - **Recovery** 0–100% each morning (green 67+, yellow 34–66, red 0–33), from overnight HRV, resting heart rate, sleep performance and respiratory rate against your own 30-day baseline
 - **Strain** 0–21 from every heart-rate sample, with a daily target set by recovery and per-workout strain
 - **Sleep** need (baseline + strain + debt − naps), performance, consistency, efficiency, stages and disturbances
 - **Trends** from 1 week to your whole history, and a day-by-day **History**
-- **Live sync**: updates the moment Apple Health receives new data, including in the background
-- Everything stays on the device. No account, no server
+- Everything is stored in the browser on your device. Nothing is uploaded
 
-How each score is calculated is in the app under Settings › How scores work, and in the code in `Packages/BaselineCore`. WHOOP's own formulas are not public, so the scores follow the same inputs, scales and bands using published methods (Banister TRIMP, z-scores against a rolling baseline), not WHOOP's exact numbers.
+WHOOP's own formulas are not public, so the scores follow the same inputs, scales and bands using published methods (Banister TRIMP, z-scores against a rolling baseline). How each score works is in the app under Settings › How scores work.
+
+## Getting your data in
+
+1. **Sync shortcut, once (about 10 minutes).** Apple Health can only be read by a native app or a Shortcut. In the app, Settings › Sync shortcut setup walks through building the `Baseline Sync` shortcut. After that, tap **Sync** on Overview: the shortcut reads the last three days from Apple Health and copies them; back in Baseline, tap **Paste data**.
+2. **History, once.** Health app › your picture › Export All Health Data, save it to Files, then Settings › Import history in Baseline. Every past day is read on the phone.
+3. **Sample data.** To look around first, choose "Look around with sample data" on the first screen.
+
+## Two versions
+
+| | Web app (`web/`) | iPhone app (`Baseline/`) |
+| --- | --- | --- |
+| Install | Add to Home Screen, free | Sideload with a free Apple ID or $99 developer account |
+| Data | Sync shortcut when you tap Sync, plus full history import | Live from Apple Health, also in the background |
+| Scores | Same engine (`web/js/engine.js`, a port of `Packages/BaselineCore`) | Same engine |
 
 ## Preview
 
@@ -18,7 +33,7 @@ Mockups drawn from the app's design tokens with sample data (`docs/preview`).
 ![iPhone screens](docs/preview/iphone.png)
 ![iPad overview](docs/preview/ipad.png)
 
-## Install on your iPhone and iPad (free, with a Windows PC)
+## Native iPhone app: install (free, with a Windows PC)
 
 Everything here is free: a free Apple ID, GitHub's free build minutes and SideStore.
 
@@ -37,7 +52,7 @@ Free Apple ID limits: up to 3 sideloaded apps per device and 10 new app IDs per 
 
 **With a Mac instead:** `brew install xcodegen`, `xcodegen generate`, open `Baseline.xcodeproj`, choose your team and a unique bundle identifier under Signing & Capabilities, and run on your device.
 
-## How sync works
+## Native iPhone app: how sync works
 
 | Part | When | What |
 | --- | --- | --- |
@@ -50,6 +65,7 @@ The app can only be as fast as Apple Health itself: Apple Watch data reaches the
 ## Project layout
 
 ```
+web/                    The web app: engine, sync, history import, screens (node --test web/test)
 Packages/BaselineCore   Scoring engine, plain Swift, unit-tested (swift test)
 Baseline/Health         HealthKit types and queries
 Baseline/Store          Stored days (SwiftData), sync engine
@@ -57,6 +73,6 @@ Baseline/UI             Theme, components, screens
 project.yml             XcodeGen project definition
 ```
 
-CI runs the engine tests, builds the app and publishes the IPA on every push to `main`.
+CI tests and deploys the web app to GitHub Pages on changes to `web/`, and tests, builds and publishes the iPhone app IPA on other changes to `main`.
 
 Not a medical device.

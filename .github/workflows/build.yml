@@ -5,6 +5,7 @@ name: Build
 on:
   push:
     branches: [main]
+    paths-ignore: ['web/**', 'docs/**', '*.md', '.github/workflows/web.yml']
   workflow_dispatch:
 
 permissions:
