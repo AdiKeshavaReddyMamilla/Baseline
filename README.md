@@ -11,20 +11,24 @@ A personal recovery, strain and sleep app for iPhone and iPad, in the style of W
 
 How each score is calculated is in the app under Settings › How scores work, and in the code in `Packages/BaselineCore`. WHOOP's own formulas are not public, so the scores follow the same inputs, scales and bands using published methods (Banister TRIMP, z-scores against a rolling baseline), not WHOOP's exact numbers.
 
-## Install on your iPhone and iPad
+## Install on your iPhone and iPad (free, with a Windows PC)
 
-You need a Mac with Xcode 16 or later.
+Everything here is free: a free Apple ID, GitHub's free build minutes and SideStore.
 
-1. `brew install xcodegen`
-2. `git clone` this repo, then run `xcodegen generate` in it
-3. Open `Baseline.xcodeproj`
-4. Select the Baseline target › Signing & Capabilities, choose your team, and change the bundle identifier from `com.yourname.baseline` to something unique
-5. Plug in your iPhone, pick it as the run destination, press Run
-6. Tap Connect Apple Health and allow everything on the next screen
+**How it works.** Every push to `main` builds the app on GitHub's Macs and publishes `Baseline.ipa` under Releases › latest. SideStore, a free app on your iPhone, signs that file with your own Apple ID and installs it. A free Apple ID signature lasts 7 days, and SideStore renews it from the phone over Wi-Fi, so the PC is only needed for the first setup.
 
-Repeat step 5 with your iPad. On iPad, Apple Health data arrives through iCloud from your iPhone (Settings › your name › iCloud › Health must be on for both), so it lands a little later than on the phone.
+1. **On the PC, once:** set up SideStore on your iPhone by following the official guide at docs.sidestore.io. It walks you through installing it with your Apple ID and creating the pairing file it needs.
+2. **On the iPhone:** open this repo's Releases page in Safari (signed in to GitHub), download `Baseline.ipa` from the latest release, then open it with SideStore (or in SideStore tap + and choose the file).
+3. Open Baseline, tap Connect Apple Health and allow everything.
+4. Open SideStore about once a week and refresh, or let its background refresh do it.
 
-With a free Apple ID the app has to be reinstalled from Xcode every 7 days. A paid developer account ($99/year) lasts a year and allows TestFlight.
+Repeat steps 1 to 3 on the iPad with the same Apple ID. On iPad, Apple Health data arrives through iCloud from your iPhone (Settings › your name › iCloud › Health must be on for both), so it lands a little later than on the phone.
+
+Free Apple ID limits: up to 3 sideloaded apps per device and 10 new app IDs per week. If Apple Health access does not show up after install, the free account did not grant the HealthKit capability; open an issue in this repo with what SideStore showed.
+
+**Build minutes.** A private repo gets 2,000 free GitHub Actions minutes a month, and macOS minutes count ten times, so roughly 15 to 20 builds a month. Builds run only on pushes to `main` or when started by hand under Actions › Build › Run workflow. A public repo has unlimited free minutes; your health data is never in the repo either way.
+
+**With a Mac instead:** `brew install xcodegen`, `xcodegen generate`, open `Baseline.xcodeproj`, choose your team and a unique bundle identifier under Signing & Capabilities, and run on your device.
 
 ## How sync works
 
@@ -46,6 +50,6 @@ Baseline/UI             Theme, components, screens
 project.yml             XcodeGen project definition
 ```
 
-CI builds the app and runs the engine tests on every push.
+CI runs the engine tests, builds the app and publishes the IPA on every push to `main`.
 
 Not a medical device.

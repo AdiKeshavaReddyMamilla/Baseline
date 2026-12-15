@@ -1,33 +1,63 @@
 name: Build
 
+# One macOS job per run: private repos get 2,000 free minutes a month and macOS
+# minutes count ten times, so this keeps each build to a single runner.
 on:
   push:
-  pull_request:
+    branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  core-tests:
+  build:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+
       - name: Test scoring engine
         working-directory: Packages/BaselineCore
         run: swift test
 
-  app:
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install XcodeGen
-        run: brew install xcodegen
-      - name: Generate project
-        run: xcodegen generate
-      - name: Build for iOS Simulator
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build for iPhone and iPad
         run: |
           set -o pipefail
           xcodebuild build \
             -project Baseline.xcodeproj \
             -scheme Baseline \
-            -destination 'generic/platform=iOS Simulator' \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             | tail -n 80
+
+      # SideStore re-signs the app with your free Apple ID and keeps the entitlements
+      # it finds in the signature, so the app is ad-hoc signed with them here.
+      - name: Package IPA
+        run: |
+          APP=build/Build/Products/Release-iphoneos/Baseline.app
+          codesign --force --sign - --entitlements Baseline/Resources/Baseline.entitlements "$APP"
+          codesign -d --entitlements - "$APP"
+          mkdir -p Payload && cp -R "$APP" Payload/
+          zip -qry Baseline.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Baseline-ipa
+          path: Baseline.ipa
+
+      - name: Publish as the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest Baseline.ipa \
+            --title "Baseline build ${GITHUB_SHA::7}" \
+            --notes "Install with SideStore. Built from ${GITHUB_SHA}."
