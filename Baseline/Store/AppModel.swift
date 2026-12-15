@@ -262,7 +262,7 @@ final class AppModel {
         // Small batches keep memory flat on years of heart-rate data and let the
         // screens fill in as it goes.
         for batch in missing.chunked(into: 7) {
-            let values = (try? await withThrowingTaskGroup(of: DayInputs.self) { group in
+            let values: [DayInputs] = (try? await withThrowingTaskGroup(of: DayInputs.self) { group in
                 for day in batch { group.addTask { try await reader.dayInputs(for: day, profile: profile) } }
                 return try await group.reduce(into: [DayInputs]()) { $0.append($1) }
             }) ?? []
