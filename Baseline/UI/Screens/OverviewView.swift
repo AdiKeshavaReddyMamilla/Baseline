@@ -3,6 +3,7 @@ import SwiftUI
 
 struct OverviewView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var day: Date
     /// Opened from History: the day is fixed and there is no day switcher.
     var isPinned = false
@@ -21,10 +22,24 @@ struct OverviewView: View {
                 header
                 dials
                     .padding(.top, Theme.Space.xl)
-                summary
+                if sizeClass == .regular {
+                    // iPad: the verdict and activities on the left, the measurements beside them.
+                    HStack(alignment: .top, spacing: Theme.Space.l) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            summary
+                            activities
+                        }
+                        VStack(alignment: .leading, spacing: 0) {
+                            metrics
+                        }
+                    }
                     .padding(.top, Theme.Space.xl)
-                metrics
-                activities
+                } else {
+                    summary
+                        .padding(.top, Theme.Space.xl)
+                    metrics
+                    activities
+                }
             }
             .padding(.horizontal, Theme.Space.l)
             .padding(.bottom, Theme.Space.xxl)

@@ -11,6 +11,13 @@ A personal recovery, strain and sleep app for iPhone and iPad, in the style of W
 
 How each score is calculated is in the app under Settings › How scores work, and in the code in `Packages/BaselineCore`. WHOOP's own formulas are not public, so the scores follow the same inputs, scales and bands using published methods (Banister TRIMP, z-scores against a rolling baseline), not WHOOP's exact numbers.
 
+## Preview
+
+Mockups drawn from the app's design tokens with sample data (`docs/preview`).
+
+![iPhone screens](docs/preview/iphone.png)
+![iPad overview](docs/preview/ipad.png)
+
 ## Install on your iPhone and iPad (free, with a Windows PC)
 
 Everything here is free: a free Apple ID, GitHub's free build minutes and SideStore.
