@@ -34,6 +34,8 @@ const sleepByEndDay = new Map();      // key → [segment]
 const workoutsByDay = new Map();      // key → [workout]
 let me = null;
 let currentWorkout = null;
+/** Local day key; records before it are skipped. */
+let sinceKey = null;
 
 /** "2026-12-14 07:42:10 -0700" → epoch ms. */
 function toEpoch(s) {
@@ -75,6 +77,7 @@ function handleTag(tag) {
     const type = attr(tag, 'type');
     const start = attr(tag, 'startDate');
     if (!type || !start) return;
+    if (sinceKey && type !== SLEEP && localKey(start) < sinceKey) return;
     const q = QUANTITY[type];
     if (q) {
       let v = parseFloat(attr(tag, 'value'));
@@ -96,6 +99,7 @@ function handleTag(tag) {
       const stage = STAGE[attr(tag, 'value')];
       const end = attr(tag, 'endDate');
       if (!stage || !end) return;
+      if (sinceKey && localKey(end) < sinceKey) return;
       push(sleepByEndDay, localKey(end), {
         start: toEpoch(start), end: toEpoch(end), stage, source: attr(tag, 'sourceName') || 'Apple Health',
       });
@@ -105,6 +109,7 @@ function handleTag(tag) {
   if (tag.startsWith('<Workout ')) {
     const start = attr(tag, 'startDate'), end = attr(tag, 'endDate');
     if (!start || !end) return;
+    if (sinceKey && localKey(start) < sinceKey) { currentWorkout = null; return; }
     let kcal = parseFloat(attr(tag, 'totalEnergyBurned'));
     let distance = parseFloat(attr(tag, 'totalDistance'));
     if (attr(tag, 'totalDistanceUnit') === 'mi') distance *= 1609.344;
@@ -211,7 +216,8 @@ const post = (m) => (typeof globalThis.postMessage === 'function' && typeof wind
 
 globalThis.onmessage = async ({ data }) => {
   try {
-    const { file, profile: given } = data;
+    const { file, profile: given, since } = data;
+    sinceKey = since || null;
     const total = file.size;
     let done = 0;
     const reader = file.stream().getReader();

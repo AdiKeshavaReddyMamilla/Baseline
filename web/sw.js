@@ -1,5 +1,5 @@
 // Offline support: serve the app from cache, refresh the cache in the background.
-const CACHE = 'baseline-v2';
+const CACHE = 'baseline-v3';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/engine.js', 'js/store.js', 'js/sync.js', 'js/charts.js',
   'js/demo.js', 'js/import-worker.js', 'vendor/fflate.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png'];
 

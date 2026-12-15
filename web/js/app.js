@@ -145,7 +145,7 @@ function overview(key, pinned) {
   else {
     h += `<div class="head"><span class="h1">${esc(F.dayTitle(key))}</span>` +
       `<a class="btn-round" href="#/day/${shift(key, -1)}" aria-label="Previous day">${icon('left', 16)}</a>` +
-      (canNext ? `<a class="btn-round" href="${shift(key, 1) === todayKey() ? '#/' : `#/day/${shift(key, 1)}`}" aria-label="Next day">${icon('right', 16)}</a>` : `<button class="btn-round" disabled aria-label="Next day">${icon('right', 16)}</button>`) +
+      (canNext ? `<a class="btn-round" href="#/day/${shift(key, 1)}" aria-label="Next day">${icon('right', 16)}</a>` : `<button class="btn-round" disabled aria-label="Next day">${icon('right', 16)}</button>`) +
       `<button class="btn small" data-action="sync" style="margin-left:4px">${icon('sync', 15)}Sync</button></div>${syncStatus()}`;
   }
   h += `<div class="dials">` +
@@ -488,7 +488,11 @@ function render() {
     case 'settings': content = settingsView(); tab = 'settings'; break;
     case 'setup': content = setupView(); tab = 'settings'; break;
     case 'method': content = methodView(); tab = 'settings'; break;
-    default: content = overview(todayKey(), false);
+    default: {
+      // Early in the day nothing is recorded yet, so open on the latest day that has data.
+      const k = state.inputs.has(todayKey()) ? todayKey() : (state.keys[0] || todayKey());
+      content = overview(k, false);
+    }
   }
   app.innerHTML = shell(content, tab);
   bindCharts(app);
@@ -587,8 +591,20 @@ function pickFile(accept) {
 async function importHistory() {
   const s = sheet(`<h2>Import history</h2>
     <p class="p">In the <b style="color:var(--text);font-weight:500">Health</b> app, tap your picture (top right) › <b style="color:var(--text);font-weight:500">Export All Health Data</b> › Export. It can take a few minutes. Save the file to Files, then choose it here.</p>
+    <div class="lbl" style="margin-top:16px">How far back</div>
+    <div class="seg" style="margin-top:8px">
+      <button data-since="3">3 months</button><button data-since="6" class="on">6 months</button><button data-since="12">1 year</button><button data-since="0">All</button>
+    </div>
+    <p class="cap" style="margin-top:8px">Recovery needs at least 4 earlier days. A longer range takes longer to read.</p>
     <button class="btn primary block" data-sheet="choose" style="margin-top:16px">Choose export.zip</button>
     <p class="cap status" style="margin-top:12px"></p><div class="progress" hidden><i style="width:0"></i></div>`);
+  let months = 6;
+  s.querySelectorAll('[data-since]').forEach((b) => {
+    b.onclick = () => {
+      months = Number(b.dataset.since);
+      s.querySelectorAll('[data-since]').forEach((x) => x.classList.toggle('on', x === b));
+    };
+  });
   s.querySelector('[data-sheet=choose]').onclick = async () => {
     const file = await pickFile('.zip,.xml,application/zip,text/xml');
     if (!file) return;
@@ -623,7 +639,15 @@ async function importHistory() {
         s.querySelector('[data-sheet=choose]').disabled = false;
       }
     };
-    worker.postMessage({ file, profile: settings.profile });
+    // One extra day back, because last night's sleep belongs to the first day.
+    let since = null;
+    if (months) {
+      const d = new Date();
+      d.setMonth(d.getMonth() - months);
+      d.setDate(d.getDate() - 1);
+      since = dayKey(d.getTime());
+    }
+    worker.postMessage({ file, profile: settings.profile, since });
   };
 }
 
